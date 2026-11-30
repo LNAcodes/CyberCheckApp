@@ -1,4 +1,8 @@
-# Welcome to your Expo app 👋
+A quiz app about digital rights, accessibility and intersectionality online.
+
+> **This is the current version of CyberCheck.**
+
+CyberCheck is an idea I keep coming back to. It started as my first bootcamp project in vanilla JavaScript ([quiz-app](https://github.com/LNAcodes/quiz-app)). Later, I tried vibe coding with a full-stack version ([cybercheck](https://github.com/LNAcodes/cybercheck)). Now I am rebuilding it as a mobile app. This README is still being updated.
 
 This is an [Expo](https://expo.dev) project created with [`create-expo-app`](https://www.npmjs.com/package/create-expo-app).
 
