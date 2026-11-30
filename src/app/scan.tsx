@@ -1,14 +1,18 @@
 import { PrimaryButton } from "@/components/PrimaryButton";
 import { SecondaryButton } from "@/components/SecondaryButton";
 import { colors } from "@/constants/colors";
-import { useCameraPermissions } from "expo-camera";
+import { readSetIdFromQRCode } from "@/utils/readSetIdFromQrCode";
+import { BarcodeScanningResult, useCameraPermissions } from "expo-camera";
 import { useRouter } from "expo-router";
+import { useState } from "react";
 import { Linking, ScrollView, StyleSheet, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
 export default function ScanScreen() {
   const router = useRouter();
   const [permission, requestPermission] = useCameraPermissions();
+  const [hasScanned, setHasScanned] = useState<boolean>(false);
+  const [isUnknownCode, setIsUnknownCode] = useState<boolean>(false);
 
   function chooseFromList() {
     router.replace("/sets");
@@ -16,6 +20,28 @@ export default function ScanScreen() {
 
   function openPhoneSettings() {
     Linking.openSettings();
+  }
+
+  function handleBarcodeScanned(scanResult: BarcodeScanningResult) {
+    if (hasScanned) {
+      return;
+    }
+
+    setHasScanned(true);
+
+    const setId = readSetIdFromQRCode(scanResult.data);
+
+    if (setId === null) {
+      setIsUnknownCode(true);
+      return;
+    }
+
+    router.replace({ pathname: "/quiz", params: { setId: setId } });
+  }
+
+  function scanAgain() {
+    setIsUnknownCode(false);
+    setHasScanned(false);
   }
 
   if (permission === null) {
@@ -29,12 +55,13 @@ export default function ScanScreen() {
   if (permission.granted) {
     return (
       <SafeAreaView style={styles.container} edges={["bottom"]}>
-        <ScrollView
-          contentContainerStyle={styles.content}
-          contentInsetAdjustmentBehavior="automatic"
-        >
-          <Text style={styles.bodyText}>Kamera bereit</Text>
-        </ScrollView>
+        <CameraView
+          style={styles.camera}
+          facing="back"
+          barcodeScannerSettings={{ barcodeTypes: ["qr"] }}
+          onBarcodeScanned={hasScanned ? undefined : handleBarcodeScanned}
+          accessibilityLabel="Kamerabild zum Scannen eines QR-Codes"
+        />
       </SafeAreaView>
     );
   }
