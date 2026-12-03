@@ -1,6 +1,6 @@
 import { questionSets } from "@/data/questionSets";
 
-const QR_CODE_PREFIX = "cybercheck:set";
+const QR_CODE_PREFIX = "cybercheck:set:";
 
 export function readSetIdFromQRCode(scannedText: string): string | null {
   const cleanedText = scannedText.trim();
