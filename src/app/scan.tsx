@@ -1,14 +1,23 @@
 import { PrimaryButton } from "@/components/PrimaryButton";
 import { SecondaryButton } from "@/components/SecondaryButton";
 import { colors } from "@/constants/colors";
-import { useCameraPermissions } from "expo-camera";
+import { readSetIdFromQRCode } from "@/utils/readSetIdFromQrCode";
+import {
+  BarcodeScanningResult,
+  CameraView,
+  useCameraPermissions,
+} from "expo-camera";
 import { useRouter } from "expo-router";
+import { useRef, useState } from "react";
 import { Linking, ScrollView, StyleSheet, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
 export default function ScanScreen() {
   const router = useRouter();
   const [permission, requestPermission] = useCameraPermissions();
+  const [hasScanned, setHasScanned] = useState<boolean>(false);
+  const [isUnknownCode, setIsUnknownCode] = useState<boolean>(false);
+  const hasScannedRef = useRef<boolean>(false);
 
   function chooseFromList() {
     router.replace("/sets");
@@ -16,6 +25,30 @@ export default function ScanScreen() {
 
   function openPhoneSettings() {
     Linking.openSettings();
+  }
+
+  function handleBarcodeScanned(scanResult: BarcodeScanningResult) {
+    if (hasScannedRef.current) {
+      return;
+    }
+
+    hasScannedRef.current = true;
+    setHasScanned(true);
+
+    const setId = readSetIdFromQRCode(scanResult.data);
+
+    if (setId === null) {
+      setIsUnknownCode(true);
+      return;
+    }
+
+    router.replace({ pathname: "/quiz", params: { setId: setId } });
+  }
+
+  function scanAgain() {
+    hasScannedRef.current = false;
+    setIsUnknownCode(false);
+    setHasScanned(false);
   }
 
   if (permission === null) {
@@ -29,12 +62,43 @@ export default function ScanScreen() {
   if (permission.granted) {
     return (
       <SafeAreaView style={styles.container} edges={["bottom"]}>
-        <ScrollView
-          contentContainerStyle={styles.content}
-          contentInsetAdjustmentBehavior="automatic"
-        >
-          <Text style={styles.bodyText}>Kamera bereit</Text>
-        </ScrollView>
+        <View style={styles.scanArea}>
+          <CameraView
+            style={styles.camera}
+            facing="back"
+            barcodeScannerSettings={{ barcodeTypes: ["qr"] }}
+            onBarcodeScanned={hasScanned ? undefined : handleBarcodeScanned}
+            accessibilityLabel="Kamerabild zum Scannen eines QR-Codes"
+          />
+          {isUnknownCode ? (
+            <View style={styles.messageBox}>
+              <Text style={styles.messageTitle}>
+                Diesen Code kennt CyberCheck nicht.
+              </Text>
+              <Text style={styles.messageText}>
+                Vielleicht ist es ein anderer QR-Code. Versuch es noch einmal
+                oder wähle das Fragenset aus der Liste.
+              </Text>
+              <View style={styles.buttonGroup}>
+                <PrimaryButton label="Nochmal scannen" onPress={scanAgain} />
+                <SecondaryButton
+                  label="Aus der Liste wählen"
+                  onPress={chooseFromList}
+                />
+              </View>
+            </View>
+          ) : (
+            <View style={styles.hintBox}>
+              <Text style={styles.hintText}>
+                Halte die Kamera auf den QR-Code für dein Fragenset.
+              </Text>
+              <SecondaryButton
+                label="Lieber aus der Liste wählen"
+                onPress={chooseFromList}
+              />
+            </View>
+          )}
+        </View>
       </SafeAreaView>
     );
   }
@@ -168,5 +232,43 @@ const styles = StyleSheet.create({
   buttonGroup: {
     marginTop: 32,
     gap: 12,
+  },
+  scanArea: {
+    flex: 1,
+    padding: 24,
+    gap: 16,
+  },
+  camera: {
+    flex: 1,
+    borderRadius: 20,
+    overflow: "hidden",
+  },
+  hintBox: {
+    gap: 12,
+  },
+  hintText: {
+    fontSize: 16,
+    lineHeight: 22,
+    textAlign: "center",
+    color: colors.text,
+  },
+  messageBox: {
+    padding: 16,
+    borderRadius: 16,
+    borderWidth: 2,
+    borderStyle: "dashed",
+    borderColor: colors.neutralBorder,
+    backgroundColor: colors.neutralBackground,
+  },
+  messageTitle: {
+    fontSize: 17,
+    fontWeight: "600",
+    color: colors.text,
+  },
+  messageText: {
+    marginTop: 6,
+    fontSize: 15,
+    lineHeight: 21,
+    color: colors.text,
   },
 });
